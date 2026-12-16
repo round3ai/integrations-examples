@@ -243,6 +243,59 @@ await anthropic.invoke(messages, { headers: { "x-three-session-id": sessionId } 
 
 ---
 
+### Pydantic AI (Python) — Gateway
+
+**[`pydantic-ai/python/gateway-example`](./pydantic-ai/python/gateway-example)**
+
+Records every call of an app built on [Pydantic AI](https://pydantic.dev/docs/ai/) by sending it through the Three.dev gateway, with Gemini and Claude on Google Cloud's Vertex AI. The app keeps its Google Cloud sign-in and its agents: each model gets a client (`genai.Client`, `AsyncAnthropicVertex`) that points at the gateway and carries the `x-three-*` headers, and the session id is passed per run in `extra_headers`. A small weather assistant does a plain run, a streamed run and an agent with a tool for each provider.
+
+| | |
+|---|---|
+| **Language** | Python 3.11+ |
+| **LLM Provider** | Vertex AI (Gemini · Claude) |
+| **Integration style** | Gateway proxy (model client base URL + headers) |
+| **What you need** | Three.dev API key · Google Cloud project with Vertex AI · Google Cloud sign-in |
+
+```python
+client = genai.Client(
+    vertexai=True, project=project, location="global",   # your own Google Cloud sign-in
+    http_options=types.HttpOptions(
+        base_url="https://gate.three.dev",
+        headers={"x-three-api-key": three_api_key, "x-three-use-case": use_case_slug, "x-three-ai-provider": "vertex_ai"},
+    ),
+)
+agent = Agent(GoogleModel("gemini-3.8-flash", provider=GoogleCloudProvider(client=client)))
+
+await agent.run(prompt, model_settings={"extra_headers": {"x-three-session-id": session_id}})
+```
+
+---
+
+### Vertex AI (Python) — Gateway
+
+**[`vertex-ai/python/gateway-example`](./vertex-ai/python/gateway-example)**
+
+The same weather assistant on Vertex AI with the providers' own SDKs: Gemini with `google-genai`, Claude with `AnthropicVertex`, and the OpenAI SDK on Vertex AI's OpenAI-compatible API, with a Google token that renews itself. Each client points at the gateway and carries the `x-three-*` headers, and the session id is passed per call. Covers how the base URL differs in each SDK.
+
+| | |
+|---|---|
+| **Language** | Python 3.11+ |
+| **LLM Provider** | Vertex AI (Gemini · Claude) |
+| **Integration style** | Gateway proxy (client base URL + headers) |
+| **What you need** | Three.dev API key · Google Cloud project with Vertex AI · Google Cloud sign-in |
+
+```python
+client = AnthropicVertex(
+    project_id=project, region="global",                 # your own Google Cloud sign-in
+    base_url="https://gate.three.dev/v1",
+    default_headers={"x-three-api-key": three_api_key, "x-three-use-case": use_case_slug, "x-three-ai-provider": "vertex_ai"},
+)
+
+client.messages.create(model="claude-sonnet-5-5", max_tokens=1024, messages=messages, extra_headers={"x-three-session-id": session_id})
+```
+
+---
+
 ## Getting started
 
 Every example has its own README with step-by-step instructions. The general flow is:
@@ -278,9 +331,15 @@ integrations-examples/
 │   │   └── manual-reporting-example/   # OpenAI Ruby SDK on Rails + manual reporting (ActiveJob)
 │   └── typescript/
 │       └── live-experiment-example/    # OpenAI JS SDK + Three.dev Live Experiments
-└── vercel-ai-sdk/
-    └── typescript/
-        └── gateway-example/            # Vercel AI SDK + Three.dev gateway (5 providers)
+├── pydantic-ai/
+│   └── python/
+│       └── gateway-example/            # Pydantic AI + Three.dev gateway (Gemini and Claude on Vertex AI)
+├── vercel-ai-sdk/
+│   └── typescript/
+│       └── gateway-example/            # Vercel AI SDK + Three.dev gateway (5 providers)
+└── vertex-ai/
+    └── python/
+        └── gateway-example/            # google-genai, Anthropic and OpenAI SDKs on Vertex AI + Three.dev gateway
 ```
 
 More examples are on the way. Check back soon or open an issue to request a specific language, SDK, or provider.
