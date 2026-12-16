@@ -1,0 +1,22 @@
+[project]
+name = "three-vertex-ai-gateway-example"
+version = "1.0.0"
+description = "Record Gemini and Claude calls on Vertex AI in Three.dev through the three.dev gateway (Python)"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic[vertex]==2.21.0",
+    "google-auth==2.63.7",
+    "google-genai==3.10.0",
+    "openai==3.69.1",
+    "python-dotenv==1.2.4",
+]
+
+[dependency-groups]
+dev = ["mypy==2.4.0"]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+strict = true
+files = ["src"]
